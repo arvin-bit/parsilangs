@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8" />
+  <title>Persian Reading Trainer</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+    .app {
+      max-width: 480px;
+      width: 100%;
+      padding: 24px 16px 40px;
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin-bottom: 8px;
+    }
+    .subtitle {
+      font-size: 0.9rem;
+      color: #9ca3af;
+      margin-bottom: 16px;
+    }
+    .lesson-select {
+      margin-bottom: 16px;
+    }
+    select {
+      width: 100%;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #4b5563;
+      background: #020617;
+      color: #e5e7eb;
+    }
+    .card {
+      background: #020617;
+      border-radius: 16px;
+      padding: 24px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+      border: 1px solid #1f2937;
+    }
+    .label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #9ca3af;
+      margin-bottom: 8px;
+    }
+    .fa-text {
+      font-family: "Vazirmatn", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      direction: rtl;
+      text-align: right;
+      font-size: 2.2rem;
+      margin: 12px 0 4px;
+    }
+    .type-label {
+      font-size: 0.8rem;
+      color: #6b7280;
+      margin-bottom: 4px;
+    }
+    .meaning {
+      font-size: 0.95rem;
+      color: #d1d5db;
+      margin-top: 8px;
+      display: none;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background: #1d4ed8;
+      color: white;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button.secondary {
+      background: #111827;
+      color: #e5e7eb;
+      border: 1px solid #374151;
+    }
+    button:active {
+      transform: translateY(1px);
+    }
+    .progress {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      margin-top: 4px;
+    }
+    .hint {
+      font-size: 0.8rem;
+      color: #6b7280;
+      margin-top: 6px;
+    }
+    .rtl {
+      direction: rtl;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Persian Reading Trainer</h1>
+    <div class="subtitle">Fluent speaker → fast reader. No transliteration.</div>
+
+    <div class="lesson-select">
+      <label class="label" for="lesson">Lesson</label>
+      <select id="lesson"></select>
+    </div>
+
+    <div class="card" id="card">
+      <div class="label" id="itemLabel">Loading…</div>
+      <div class="type-label" id="itemType"></div>
+      <div class="fa-text" id="faText">...</div>
+      <div class="meaning rtl" id="meaning"></div>
+      <div class="controls">
+        <button id="revealBtn">Reveal meaning</button>
+        <button class="secondary" id="nextBtn">Next</button>
+        <button class="secondary" id="audioBtn">Play audio</button>
+      </div>
+      <div class="progress" id="progress"></div>
+      <div class="hint" id="hint">Try to understand it before revealing.</div>
+    </div>
+
+    <audio id="audio"></audio>
+  </div>
+
+  <script>
+    // ---- DATA ----
+    const lessons = [
+      {
+        id: "l1",
+        name: "Lesson 1 — ب پ ت ث",
+        items: [
+          { type: "letter", fa: "ب", meaning: "Letter: be", audio: "" },
+          { type: "letter", fa: "پ", meaning: "Letter: pe", audio: "" },
+          { type: "word", fa: "بابا", meaning: "dad", audio: "" },
+          { type: "word", fa: "پسر", meaning: "boy / son", audio: "" },
+          { type: "sentence", fa: "بابا رفت.", meaning: "Dad left / Dad went.", audio: "" },
+          { type: "sentence", fa: "تو خوبی؟", meaning: "Are you okay / good?", audio: "" }
+        ]
+      },
+      {
+        id: "l2",
+        name: "Lesson 2 — ج چ ح خ",
+        items: [
+          { type: "word", fa: "چی", meaning: "what", audio: "" },
+          { type: "word", fa: "خوب", meaning: "good", audio: "" },
+          { type: "word", fa: "خانه", meaning: "house", audio: "" },
+          { type: "sentence", fa: "چی کار می‌کنی؟", meaning: "What are you doing?", audio: "" },
+          { type: "sentence", fa: "من خونه‌ام.", meaning: "I’m at home.", audio: "" }
+        ]
+      },
+      {
+        id: "l3",
+        name: "Lesson 3 — ر ز ژ د ذ",
+        items: [
+          { type: "word", fa: "روز", meaning: "day", audio: "" },
+          { type: "word", fa: "در", meaning: "in / at / door (context)", audio: "" },
+          { type: "word", fa: "غذا", meaning: "food", audio: "" },
+          { type: "sentence", fa: "امروز روز خوبیه.", meaning: "Today is a good day.", audio: "" },
+          { type: "sentence", fa: "غذا آماده‌ست.", meaning: "The food is ready.", audio: "" }
+        ]
+      },
+      {
+        id: "l7",
+        name: "Lesson 7 — می‌…م / می‌…ی / می‌…ه",
+        items: [
+          { type: "word", fa: "می‌رم", meaning: "I go / I’m going", audio: "" },
+          { type: "word", fa: "می‌خوام", meaning: "I want", audio: "" },
+          { type: "word", fa: "می‌خورم", meaning: "I eat / I’m eating", audio: "" },
+          { type: "sentence", fa: "من می‌رم بیرون.", meaning: "I’m going out.", audio: "" },
+          { type: "sentence", fa: "تو می‌خوری یا نه؟", meaning: "Are you eating or not?", audio: "" }
+        ]
+      }
+    ];
+
+    // ---- STATE ----
+    let currentLesson = lessons[0];
+    let index = 0;
+
+    const lessonSelect = document.getElementById("lesson");
+    const itemLabel = document.getElementById("itemLabel");
+    const itemType = document.getElementById("itemType");
+    const faText = document.getElementById("faText");
+    const meaning = document.getElementById("meaning");
+    const progress = document.getElementById("progress");
+    const revealBtn = document.getElementById("revealBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const audioBtn = document.getElementById("audioBtn");
+    const audioEl = document.getElementById("audio");
+
+    // ---- INIT LESSON SELECT ----
+    lessons.forEach((l, i) => {
+      const opt = document.createElement("option");
+      opt.value = l.id;
+      opt.textContent = l.name;
+      if (i === 0) opt.selected = true;
+      lessonSelect.appendChild(opt);
+    });
+
+    lessonSelect.addEventListener("change", () => {
+      const id = lessonSelect.value;
+      currentLesson = lessons.find(l => l.id === id);
+      index = 0;
+      showItem();
+    });
+
+    // ---- RENDER ----
+    function showItem() {
+      const item = currentLesson.items[index];
+      if (!item) return;
+
+      itemLabel.textContent = currentLesson.name;
+      itemType.textContent =
+        item.type === "letter" ? "Letter" :
+        item.type === "word" ? "Word" : "Sentence";
+
+      faText.textContent = item.fa;
+      meaning.textContent = item.meaning;
+      meaning.style.display = "none";
+
+      progress.textContent = `Item ${index + 1} of ${currentLesson.items.length}`;
+    }
+
+    // ---- CONTROLS ----
+    revealBtn.addEventListener("click", () => {
+      meaning.style.display = "block";
+    });
+
+    nextBtn.addEventListener("click", () => {
+      index = (index + 1) % currentLesson.items.length;
+      showItem();
+    });
+
+    audioBtn.addEventListener("click", () => {
+      const item = currentLesson.items[index];
+      if (item.audio) {
+        audioEl.src = item.audio;
+        audioEl.play();
+      } else {
+        // Placeholder: no audio yet
+        audioBtn.textContent = "No audio (yet)";
+        setTimeout(() => (audioBtn.textContent = "Play audio"), 800);
+      }
+    });
+
+    // ---- START ----
+    showItem();
+  </script>
+</body>
+</html>
